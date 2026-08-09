@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Active Life PT — 4303 Ebenezer Rd — 3D Space Model v2</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0d1420; font-family: -apple-system, Segoe UI, Arial, sans-serif; }
+  #info {
+    position: absolute; top: 12px; left: 12px; z-index: 10;
+    background: rgba(27,42,74,0.88); color: #F8F5F0; padding: 12px 16px;
+    border-radius: 8px; font-size: 13px; line-height: 1.5; max-width: 300px;
+    border: 1px solid #C9A84C;
+  }
+  #info b { color: #C9A84C; }
+  #legend {
+    position: absolute; bottom: 12px; left: 12px; z-index: 10;
+    background: rgba(27,42,74,0.88); color: #F8F5F0; padding: 10px 14px;
+    border-radius: 8px; font-size: 12px; line-height: 1.7;
+    border: 1px solid #C9A84C; max-height: 40vh; overflow-y: auto;
+  }
+  .swatch { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:6px; vertical-align:middle; }
+  #controls-hint {
+    position: absolute; top: 12px; right: 12px; z-index: 10;
+    background: rgba(27,42,74,0.88); color: #F8F5F0; padding: 10px 14px;
+    border-radius: 8px; font-size: 12px; border: 1px solid #C9A84C;
+  }
+</style>
+</head>
+<body>
+
+<div id="info">
+  <b>Active Life PT — Muscle Forward Flagship (v5)</b><br/>
+  4303 Ebenezer Rd, Perry Hall MD · 90'-5½" × 90'-6" · 8,704 SF<br/>
+  <span style="color:#ffb4b4;">⚠ Two existing basement stairwells sit inside the Recovery Room / Golf Sim footprint (real drawing, back-left corner). Marked, not removed — verify with the architect before treating this room as buildable as shown.</span>
+</div>
+
+<div id="controls-hint">
+  <b style="color:#C9A84C">Controls</b><br/>
+  Drag = rotate · Scroll = zoom · Right-drag = pan
+</div>
+
+<div id="legend">
+  <span class="swatch" style="background:#2E5AAC"></span>Turf lane<br/>
+  <span class="swatch" style="background:#1B2A4A"></span>Active Strength floor<br/>
+  <span class="swatch" style="background:#E7D9B0"></span>Reception / Waiting<br/>
+  <span class="swatch" style="background:#111111"></span>Recovery Room (Hyperice)<br/>
+  <span class="swatch" style="background:#8FA6C9"></span>Studio<br/>
+  <span class="swatch" style="background:#C9D6C4"></span>Meeting Room<br/>
+  <span class="swatch" style="background:#B8C4D6"></span>Styku room<br/>
+  <span class="swatch" style="background:#8a6a3a"></span>Sauna<br/>
+  <span class="swatch" style="background:#9CA9B8"></span>Locker rooms<br/>
+  <span class="swatch" style="background:#3a2f1a"></span>Golf Sim (VIP)<br/>
+  <span class="swatch" style="background:#3a3a3a"></span>Existing stair (basement access)<br/>
+  <span class="swatch" style="background:#5B5E64"></span>Open PT / circulation
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+/* ============================================================
+   ACTIVE LIFE PT — 3D SPACE MODEL
+   Units = feet. 1 Three.js unit = 1 foot.
+   Building footprint: 90' (x) wide x 90' (z) deep.
+   z=0 is the front glass storefront (Ebenezer Rd side).
+   z=90 is the back wall.
+   This is a schematic block model for practice / visualization,
+   not a construction document.
+============================================================ */
+
+const BRAND = {
+  navy:  0x1B2A4A,
+  navyLight: 0x2E5AAC,
+  gold:  0xC9A84C,
+  bone:  0xF8F5F0,
+  ink:   0x1A1A1A,
+  white: 0xFFFFFF
+};
+
+// ---------- Renderer / Scene / Camera ----------
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0d1420);
+scene.fog = new THREE.Fog(0x0d1420, 150, 400);
+
+const camera = new THREE.PerspectiveCamera(50, window.innerWidth/window.innerHeight, 0.1, 2000);
+camera.position.set(70, 65, 130);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+document.body.appendChild(renderer.domElement);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(45, 0, 45);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.maxPolarAngle = Math.PI / 2.05; // don't go below floor
+
+// ---------- Lighting ----------
+scene.add(new THREE.AmbientLight(0xffffff, 0.55));
+
+const sun = new THREE.DirectionalLight(0xffffff, 0.9);
+sun.position.set(60, 120, 40);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.left = -100;
+sun.shadow.camera.right = 100;
+sun.shadow.camera.top = 100;
+sun.shadow.camera.bottom = -100;
+scene.add(sun);
+
+const fill = new THREE.DirectionalLight(0xdfe9ff, 0.3);
+fill.position.set(-50, 60, -30);
+scene.add(fill);
+
+// ---------- Ground / site pad ----------
+const site = new THREE.Mesh(
+  new THREE.PlaneGeometry(300, 300),
+  new THREE.MeshStandardMaterial({ color: 0x1a2233 })
+);
+site.rotation.x = -Math.PI / 2;
+site.position.y = -0.05;
+site.receiveShadow = true;
+scene.add(site);
+
+// ---------- Helper builders ----------
+
+// Floor zone: a colored slab at ground level, plus optional short perimeter walls
+function makeZone({ x, z, w, d, color, label, wallHeight = 0, wallColor = BRAND.bone, wallOpacity = 1 }) {
+  const group = new THREE.Group();
+
+  const floor = new THREE.Mesh(
+    new THREE.BoxGeometry(w, 0.3, d),
+    new THREE.MeshStandardMaterial({ color, roughness: 0.85 })
+  );
+  floor.position.set(x + w/2, 0.15, z + d/2);
+  floor.receiveShadow = true;
+  floor.castShadow = false;
+  group.add(floor);
+
+  if (wallHeight > 0) {
+    const wallMat = new THREE.MeshStandardMaterial({
+      color: wallColor,
+      transparent: wallOpacity < 1,
+      opacity: wallOpacity,
+      roughness: 0.9
+    });
+    const thickness = 0.4;
+
+    // four low perimeter walls so rooms read clearly from above/angle
+    const segments = [
+      { w: w, d: thickness, x: x + w/2, z: z },          // front
+      { w: w, d: thickness, x: x + w/2, z: z + d },       // back
+      { w: thickness, d: d, x: x,     z: z + d/2 },       // left
+      { w: thickness, d: d, x: x + w, z: z + d/2 },       // right
+    ];
+    segments.forEach(s => {
+      const wall = new THREE.Mesh(
+        new THREE.BoxGeometry(s.w, wallHeight, s.d),
+        wallMat
+      );
+      wall.position.set(s.x, wallHeight/2, s.z);
+      wall.castShadow = true;
+      wall.receiveShadow = true;
+      group.add(wall);
+    });
+  }
+
+  if (label) group.add(makeLabel(label, x + w/2, wallHeight + 3, z + d/2));
+
+  scene.add(group);
+  return group;
+}
+
+// Text label as a billboard sprite (always faces camera)
+function makeLabel(text, x, y, z) {
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d');
+  canvas.width = 512; canvas.height = 96;
+  ctx.fillStyle = 'rgba(27,42,74,0.85)';
+  roundRect(ctx, 4, 4, 504, 88, 12); ctx.fill();
+  ctx.strokeStyle = '#C9A84C'; ctx.lineWidth = 3;
+  roundRect(ctx, 4, 4, 504, 88, 12); ctx.stroke();
+  ctx.fillStyle = '#F8F5F0';
+  ctx.font = 'bold 34px Arial';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, 256, 48);
+
+  const texture = new THREE.CanvasTexture(canvas);
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, depthTest: false }));
+  sprite.scale.set(10, 1.9, 1);
+  sprite.position.set(x, y, z);
+  sprite.renderOrder = 999;
+  return sprite;
+}
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath();
+}
+
+// Simple equipment block (power rack, bench, etc.)
+function makeBox(x, z, w, d, h, color, y = 0) {
+  const box = new THREE.Mesh(
+    new THREE.BoxGeometry(w, h, d),
+    new THREE.MeshStandardMaterial({ color, metalness: 0.2, roughness: 0.6 })
+  );
+  box.position.set(x, y + h/2, z);
+  box.castShadow = true;
+  box.receiveShadow = true;
+  scene.add(box);
+  return box;
+}
+
+// Power rack — a thin frame made of 4 vertical posts
+// Color corrected from real site photos: racks are a bright royal blue (not brand navy)
+const RACK_BLUE = 0x1E5FD9;
+function makeRack(x, z) {
+  const postMat = new THREE.MeshStandardMaterial({ color: RACK_BLUE, metalness: 0.5, roughness: 0.35 });
+  const h = 9, w = 3.5, d = 3.5, t = 0.25;
+  [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([sx,sz]) => {
+    const post = new THREE.Mesh(new THREE.BoxGeometry(t, h, t), postMat);
+    post.position.set(x + sx*w/2, h/2, z + sz*d/2);
+    post.castShadow = true;
+    scene.add(post);
+  });
+  // top crossbar
+  const bar = new THREE.Mesh(new THREE.BoxGeometry(w, t, t), postMat);
+  bar.position.set(x, h, z - d/2);
+  scene.add(bar);
+}
+
+/* ============================================================
+   FLOOR PLAN LAYOUT — v4
+   Corrected per direction: Active Strength must read as clearly on
+   the LEFT (matching the real drawing's big open rectangle on the
+   left), not spanning the full building width. Locker rooms, sauna,
+   and studio stay in the back-right room cluster, matching the real
+   floor plan. Added a Meeting Room in the cluster (was unaccounted
+   for) and a Sauna (previously missing from the model entirely).
+============================================================ */
+
+// --- Overall building shell (dark underlay so storefront glass reads) ---
+makeZone({ x:0, z:0, w:90.5, d:90.5, color: 0x0f1a2e, label: null });
+
+// --- FRONT: Reception & Waiting (z 0–15, full width) ---
+makeZone({ x:20, z:0, w:50, d:15, color: 0xE7D9B0, label: 'RECEPTION / WAITING', wallHeight: 0 });
+makeBox(45, 8, 10, 2.5, 3.5, BRAND.navy);
+makeBox(45, 8, 10, 2.5, 3.6, BRAND.gold, 3.5);
+[[26,4],[30,4],[34,4],[60,4],[64,4],[68,4]].forEach(([sx,sz]) => makeBox(sx, sz, 2.2, 2.2, 1.3, BRAND.navyLight));
+
+// --- Glass storefront line across the front ---
+const glass = new THREE.Mesh(
+  new THREE.BoxGeometry(90.5, 10, 0.3),
+  new THREE.MeshPhysicalMaterial({ color: 0xbfe3ff, transparent: true, opacity: 0.25, roughness: 0.05, metalness: 0.1 })
+);
+glass.position.set(45.25, 5, 0);
+scene.add(glass);
+
+// --- ACTIVE STRENGTH FLOOR — confined to the real open-left area, x 0–58, z 15–75 ---
+// This matches the real drawing's big open rectangle on the left, rather than
+// spanning the full building width. This is now unambiguously "the left side."
+makeZone({ x:0, z:15, w:58, d:60, color: BRAND.navy, label: 'ACTIVE STRENGTH FLOOR' });
+
+// Turf lane centered within the AS floor (not building-center) — x 25–33
+makeZone({ x:25, z:15, w:8, d:60, color: BRAND.navyLight, label: 'TURF SPRINT LANE' });
+for (let s = 18; s < 72; s += 8) {
+  const stripe = new THREE.Mesh(new THREE.BoxGeometry(6, 0.32, 0.4), new THREE.MeshStandardMaterial({ color: BRAND.white }));
+  stripe.position.set(29, 0.32, s);
+  scene.add(stripe);
+}
+
+// Equipment — colors corrected to real royal blue, repositioned around the recentered turf
+[22, 34, 46, 58].forEach(zPos => makeRack(4, zPos));      // racks along the left wall
+makeBox(19, 60, 6, 2, 3.5, BRAND.gold);                    // dumbbell rack (left of turf)
+makeBox(19, 20, 3, 2, 1.8, BRAND.gold);                    // kettlebell rack (left of turf)
+makeBox(45, 25, 3, 3, 7, BRAND.navyLight);                 // cable / functional trainer (right of turf)
+makeBox(50, 40, 3, 3, 6, BRAND.navyLight);                 // second cable station
+[[38,68],[38,71]].forEach(([sx,sz]) => makeBox(sx, sz, 2, 2, 1.5, BRAND.navyLight)); // plyo boxes
+
+// --- OPEN PT / TRANSITION — x 58–90.5, z 15–42 (real drawing shows this front strip as open, not rooms) ---
+makeZone({ x:58, z:15, w:32.5, d:27, color: 0x5B5E64, label: 'OPEN PT AREA' });
+
+// --- RECOVERY ROOM — Hyperice-style (back-left, x 0–20, z 75–90.5) ---
+// Repurposes the as-is back-left rooms — NOTE: the real drawing shows an existing
+// basement stairwell at roughly x 2–8, z 85–90.5, inside this footprint. Furniture
+// below is shifted forward (z~83) to clear it. The stair itself is marked, not
+// removed — confirm with the architect whether it can actually be relocated/enclosed
+// before treating this room as buildable as drawn.
+makeZone({ x:0, z:75, w:20, d:15.5, color: 0x1a1a1a, label: 'RECOVERY ROOM', wallHeight: 9, wallColor: 0x111111, wallOpacity: 0.9 });
+[6, 10, 14, 18].forEach(sx => makeBox(sx, 83, 2.2, 3.5, 2.6, 0x0d0d0d)); // chairs pulled forward, off the stair
+[8.5, 16.5].forEach(sx => makeBox(sx, 84.7, 1.2, 0.3, 3, 0x0d0d0d, 3));
+makeBox(1.5, 77, 2, 1.5, 3.5, 0x0d0d0d);
+// existing basement stair — marked, not removed (real drawing, x 2–8, z 85–90.5)
+makeZone({ x:2, z:85, w:6, d:5.5, color: 0x3a3a3a, label: 'STAIR (existing)' });
+
+// --- GOLF SIM ROOM (VIP) — back-center, x 20–41, z 75–90.5 ---
+// Same real-drawing conflict: a second basement stairwell sits at roughly
+// x 29–35, z 85–90.5, inside this footprint. Screen/mat shifted to clear it.
+makeZone({ x:20, z:75, w:21, d:15.5, color: 0x2a2420, label: 'GOLF SIM (VIP)', wallHeight: 9, wallColor: 0x1a1712, wallOpacity: 0.92 });
+makeBox(24, 90.1, 7, 0.3, 6, 0x0a0a0a, 1); // screen shifted left, off the stair
+const golfMat = new THREE.Mesh(new THREE.BoxGeometry(5, 0.3, 7), new THREE.MeshStandardMaterial({ color: 0x2e6b3e }));
+golfMat.position.set(24, 0.3, 83.5);
+scene.add(golfMat);
+makeBox(37, 78, 2.2, 2.2, 2, 0x141414);   // lounge chair moved to the right side
+makeBox(37, 81, 1, 1, 1.4, 0x3a2f1a);
+// existing basement stair — marked, not removed (real drawing, x 29–35, z 85–90.5)
+makeZone({ x:29, z:85, w:6, d:5.5, color: 0x3a3a3a, label: 'STAIR (existing)' });
+
+// --- leftover strip beside golf sim, x 41–58, z 75–90.5 — open circulation / future flex ---
+makeZone({ x:41, z:75, w:17, d:15.5, color: 0x445066, label: 'OPEN / FLEX' });
+
+/* ============================================================
+   BACK-RIGHT ROOM CLUSTER — Studio / Meeting Room / Styku / Sauna / Lockers
+   x 58–90.5 (32.5' wide), z 42–90.5 (48.5' deep)
+   Locker rooms, sauna, and studio confirmed staying in this footprint,
+   matching the real as-is floor plan. Meeting Room added in the slot
+   that was previously an unlabeled storage/office room in the real
+   drawing. Styku kept as a small nook — flag if it needs a bigger room.
+============================================================ */
+
+// STUDIO — stays, z 42–62 (20' deep, full cluster width)
+makeZone({ x:58, z:42, w:32.5, d:20, color: 0x8FA6C9, label: 'STUDIO', wallHeight: 9, wallColor: BRAND.bone, wallOpacity: 0.85 });
+makeBox(90, 52, 0.4, 16, 7, 0xcfe6ff, 0); // mirror wall
+
+// MEETING ROOM — new, z 62–72 (10' deep, full cluster width)
+makeZone({ x:58, z:62, w:32.5, d:10, color: 0xC9D6C4, label: 'MEETING ROOM', wallHeight: 9, wallColor: BRAND.bone, wallOpacity: 0.9 });
+makeBox(74, 67, 7, 3.5, 2.4, 0x6b5a3a); // conference table
+[[70,64],[78,64],[70,70],[78,70]].forEach(([sx,sz]) => makeBox(sx, sz, 1.3, 1.3, 1.5, BRAND.navy)); // chairs
+
+// STYKU (small nook) + SAUNA — z 72–78 (6' deep, split in half)
+makeZone({ x:58, z:72, w:16.25, d:6, color: 0xB8C4D6, label: 'STYKU ROOM', wallHeight: 9, wallColor: BRAND.bone, wallOpacity: 0.9 });
+makeBox(66, 75, 2, 2, 6.5, BRAND.navy); // scanner pod
+makeZone({ x:74.25, z:72, w:16.25, d:6, color: 0x8a6a3a, label: 'SAUNA', wallHeight: 9, wallColor: 0x5c4326, wallOpacity: 0.95 });
+makeBox(82, 75, 10, 4, 3, 0x6b4a26); // cedar bench block
+
+// LOCKER ROOMS M + W — stays, z 78–90.5 (12.5' deep)
+makeZone({ x:58, z:78, w:16.25, d:12.5, color: 0x9CA9B8, label: "MEN'S LOCKER", wallHeight: 9, wallColor: BRAND.bone, wallOpacity: 0.95 });
+makeZone({ x:74.25, z:78, w:16.25, d:12.5, color: 0x9CA9B8, label: "WOMEN'S LOCKER", wallHeight: 9, wallColor: BRAND.bone, wallOpacity: 0.95 });
+[62, 78.25].forEach(baseX => {
+  const benchMat = new THREE.MeshStandardMaterial({ color: 0x6b5a3a });
+  const bench = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 8), benchMat);
+  bench.position.set(baseX, 0.5, 84);
+  scene.add(bench);
+  [80.5, 84, 87.5].forEach(fz => {
+    const fixture = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 0.15, 16), new THREE.MeshStandardMaterial({ color: 0xd8d8d8, metalness: 0.6, roughness: 0.3 }));
+    fixture.position.set(baseX + 3.5, 0.1, fz);
+    scene.add(fixture);
+  });
+});
+
+// --- Perimeter building shell walls (tall, mostly transparent so interior stays visible) ---
+const shellMat = new THREE.MeshStandardMaterial({ color: BRAND.ink, transparent: true, opacity: 0.12 });
+const shellH = 14;
+[
+  { w:90.5, d:0.5, x:45.25, z:90.5 },
+  { w:0.5, d:90.5, x:0,     z:45.25 },
+  { w:0.5, d:90.5, x:90.5,  z:45.25 },
+].forEach(s => {
+  const wall = new THREE.Mesh(new THREE.BoxGeometry(s.w, shellH, s.d), shellMat);
+  wall.position.set(s.x, shellH/2, s.z);
+  scene.add(wall);
+});
+
+// --- North (back) label for orientation ---
+scene.add(makeLabel('BACK OF BUILDING (N)', 45.25, shellH + 3, 90.5));
+scene.add(makeLabel('EBENEZER RD — GLASS STOREFRONT (S)', 45.25, 12, -3));
+
+// ---------- Resize handling ----------
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+// ---------- Render loop ----------
+function animate() {
+  requestAnimationFrame(animate);
+  controls.update();
+  renderer.render(scene, camera);
+}
+animate();
+</script>
+</body>
+</html>
